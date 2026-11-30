@@ -858,6 +858,50 @@ button:hover {
   gap: 10px;
 }
 
+.top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.group-switcher {
+  display: inline-flex;
+  border: 1px solid var(--basecolor);
+  border-radius: 8px;
+  background: var(--input-bg);
+  overflow: hidden;
+}
+
+.group-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 0.9em;
+  font-weight: 600;
+  color: var(--text-color);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.group-pill:hover {
+  background-color: var(--pagination-hover-bg);
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.group-pill.active {
+  background-color: var(--dark-accent);
+  color: #ffffff;
+}
+
+.group-pill.active:hover {
+  background-color: var(--dark-accent);
+  color: #ffffff;
+}
+
 .instruction-text {
   font-size: 0.95em;
   color: var(--text-color);
@@ -968,7 +1012,7 @@ button:hover {
 .cell-name {
   border-top-left-radius: 8px;
   border-bottom-left-radius: 8px;
-  width: 42%;
+  width: 38%;
 }
 
 .item-title-wrapper {
@@ -991,7 +1035,7 @@ button:hover {
 
 /* Touch-Optimized Stepper Controls (+ / -) */
 .cell-quantity {
-  width: 44%;
+  width: 42%;
   padding: 6px 4px !important;
 }
 
@@ -1059,13 +1103,48 @@ button:hover {
   white-space: nowrap;
 }
 
-/* Save / Checkmark Button */
+/* Save / Checkmark & Row Undo Buttons */
 .cell-action {
   border-top-right-radius: 8px;
   border-bottom-right-radius: 8px;
-  width: 14%;
+  width: 20%;
   text-align: center;
   padding: 6px 8px !important;
+}
+
+.action-buttons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-row-undo {
+  width: 40px !important;
+  height: 46px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+  border-radius: 10px !important;
+  background-color: var(--input-bg) !important;
+  color: var(--text-color) !important;
+  border: 1px solid var(--ha-divider) !important;
+  font-size: 1.05em !important;
+  box-shadow: 0 2px 4px var(--shadow-color) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  touch-action: manipulation;
+}
+
+.btn-row-undo[hidden] {
+  display: none !important;
+}
+
+.btn-row-undo:active {
+  transform: scale(0.94);
 }
 
 .btn-save {
@@ -1214,13 +1293,17 @@ button:hover {
 
 @media screen and (max-width: 600px) {
   .cell-name {
-    width: 38%;
+    width: 31%;
   }
   .cell-quantity {
-    width: 48%;
+    width: 42%;
   }
   .cell-action {
-    width: 14%;
+    width: 27%;
+    padding: 6px 4px !important;
+  }
+  .action-buttons {
+    gap: 4px;
   }
   .input-qty {
     width: 40px !important;
@@ -1231,6 +1314,13 @@ button:hover {
     min-width: 40px !important;
     max-width: 40px !important;
     font-size: 1.3em !important;
+  }
+  .btn-row-undo {
+    width: 36px !important;
+    height: 42px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    font-size: 1em !important;
   }
   .btn-save {
     width: 42px !important;

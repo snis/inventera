@@ -9,20 +9,36 @@
             <p class="instruction-text">
                 {{ t('index.instruction')|safe }}
             </p>
-            <div class="toggle-all-container">
-                <button type="button" id="toggle-all-btn" class="btn btn-toggle-all">{{ t('index.collapse_all') }}</button>
+            <div class="top-actions">
+                <div class="group-switcher" role="group" aria-label="{{ t('index.group_by') }}">
+                    <a href="{{ url_for('main.index', group_by='location') }}" class="group-pill {% if group_by == 'location' %}active{% endif %}">
+                        <i class="fa fa-map-marker"></i>
+                        <span>{{ t('index.group_by_location') }}</span>
+                    </a>
+                    <a href="{{ url_for('main.index', group_by='store') }}" class="group-pill {% if group_by == 'store' %}active{% endif %}">
+                        <i class="fa fa-shopping-bag"></i>
+                        <span>{{ t('index.group_by_store') }}</span>
+                    </a>
+                </div>
+                <div class="toggle-all-container">
+                    <button type="button" id="toggle-all-btn" class="btn btn-toggle-all">{{ t('index.collapse_all') }}</button>
+                </div>
             </div>
         </div>
 
-        <!-- Locations Accordion -->
+        <!-- Grouped Inventory Accordion -->
         <div class="accordion-container">
-            {% for location, items in items_by_location.items() %}
-                {% set loc_storage_key = 'loc-' ~ items[0].location_id if items and items[0].location_id else ('loc-other' if location == t('common.other') else 'loc-name-' ~ location) %}
+            {% for group_name, items in grouped_items.items() %}
+                {% if group_by == 'store' %}
+                    {% set group_storage_key = 'store-' ~ items[0].store_id if items and items[0].store_id else ('store-other' if group_name == t('common.other') else 'store-name-' ~ group_name) %}
+                {% else %}
+                    {% set group_storage_key = 'loc-' ~ items[0].location_id if items and items[0].location_id else ('loc-other' if group_name == t('common.other') else 'loc-name-' ~ group_name) %}
+                {% endif %}
                 <div class="location-group" id="group-{{ loop.index }}">
-                    <div class="location-header" data-target="content-{{ loop.index }}" data-storage-key="{{ loc_storage_key }}">
+                    <div class="location-header" data-target="content-{{ loop.index }}" data-storage-key="{{ group_storage_key }}">
                         <div class="location-title">
                             <span class="accordion-icon"><i class="fa fa-chevron-down"></i></span>
-                            <span class="location-name">{{ location }}</span>
+                            <span class="location-name">{{ group_name }}</span>
                         </div>
                         <span class="item-count-badge">{{ items|length }} {{ t('common.pcs') }}</span>
                     </div>
@@ -36,9 +52,9 @@
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th>Benämning</th>
-                                    <th>Antal</th>
-                                    <th>Spara</th>
+                                    <th>{{ t('manage.name') }}</th>
+                                    <th>{{ t('manage.quantity') }}</th>
+                                    <th>{{ t('index.save_item') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -50,7 +66,7 @@
                                             style="background-color: {{ get_warning_color(item.quantity, item.alert_quantity) }}">
                                             <div class="item-title-wrapper">
                                                 <span class="item-name">{{ item.name }}</span>
-                                                <span class="item-alert-info">Min: {{ item.alert_quantity }} {{ item.unit }}</span>
+                                                <span class="item-alert-info">{{ t('index.min_level') }}: {{ item.alert_quantity }} {{ item.unit }}{% if group_by == 'store' and item.location %} · {{ item.location }}{% endif %}</span>
                                             </div>
                                         </td>
 
@@ -59,7 +75,7 @@
                                             class="cell-quantity" 
                                             style="background-image: linear-gradient(to right, {{ get_warning_color(item.quantity, item.alert_quantity) }}, {{ get_row_color(item.last_checked) }})">
                                             <div class="stepper-wrapper">
-                                                <button type="button" class="btn-step btn-minus" data-item-id="{{ item.id }}" aria-label="Minska">−</button>
+                                                <button type="button" class="btn-step btn-minus" data-item-id="{{ item.id }}" aria-label="{{ t('index.decrease') }}">−</button>
                                                 <input type="number" 
                                                        id="qty-input-{{ item.id }}" 
                                                        name="new_quantity" 
@@ -68,22 +84,33 @@
                                                        class="input-qty" 
                                                        data-original="{{ item.quantity }}"
                                                        data-item-id="{{ item.id }}">
-                                                <button type="button" class="btn-step btn-plus" data-item-id="{{ item.id }}" aria-label="Öka">+</button>
+                                                <button type="button" class="btn-step btn-plus" data-item-id="{{ item.id }}" aria-label="{{ t('index.increase') }}">+</button>
                                                 <span class="unit-label">{{ item.unit }}</span>
                                             </div>
                                         </td>
 
-                                        <!-- Column 3: Stor bockknapp -->
+                                        <!-- Column 3: Ångra + Stor bockknapp -->
                                         <td id="item-button-{{ item.id }}" 
                                             class="cell-action" 
                                             style="background-color: {{ get_row_color(item.last_checked) }}">
-                                            <button type="button" 
-                                                    id="btn-save-{{ item.id }}" 
-                                                    class="btn-save apply" 
-                                                    data-item-id="{{ item.id }}" 
-                                                    aria-label="Spara">
-                                                <i class="fa fa-check"></i>
-                                            </button>
+                                            <div class="action-buttons">
+                                                <button type="button"
+                                                        id="btn-undo-{{ item.id }}"
+                                                        class="btn-row-undo"
+                                                        data-item-id="{{ item.id }}"
+                                                        aria-label="{{ t('index.undo') }}"
+                                                        title="{{ t('index.undo') }}"
+                                                        hidden>
+                                                    <i class="fa fa-undo"></i>
+                                                </button>
+                                                <button type="button" 
+                                                        id="btn-save-{{ item.id }}" 
+                                                        class="btn-save apply" 
+                                                        data-item-id="{{ item.id }}" 
+                                                        aria-label="{{ t('index.save_item') }}">
+                                                    <i class="fa fa-check"></i>
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 {% endfor %}
@@ -125,6 +152,12 @@
                     $(this).addClass('is-collapsed');
                 }
             });
+
+            if ($('.location-content').length > 0 && $('.location-content:visible').length === 0) {
+                $('#toggle-all-btn').text(T.index.expand_all);
+            } else {
+                $('#toggle-all-btn').text(T.index.collapse_all);
+            }
 
             // Accordion toggle
             $('.location-header').click(function() {
@@ -170,6 +203,38 @@
                 }
             });
 
+            const saveSeq = {};
+            const inFlightSave = {};
+            const pendingSave = {};
+            const autoSaveTimers = {};
+            const lastSavedQty = {};
+            const pendingSaveIsUndo = {};
+            const itemUndoHistory = {};
+
+            function isValidNonNegativeInt(val) {
+                return /^\d+$/.test(String(val).trim());
+            }
+
+            function cancelAutoSave(itemId) {
+                if (autoSaveTimers[itemId]) {
+                    if (typeof clearTimeout === 'function') {
+                        clearTimeout(autoSaveTimers[itemId]);
+                    }
+                    delete autoSaveTimers[itemId];
+                }
+            }
+
+            function scheduleAutoSave(itemId, delayMs) {
+                cancelAutoSave(itemId);
+                autoSaveTimers[itemId] = setTimeout(function() {
+                    delete autoSaveTimers[itemId];
+                    const val = $('#qty-input-' + itemId).val();
+                    if (isValidNonNegativeInt(val)) {
+                        saveItem(itemId);
+                    }
+                }, delayMs);
+            }
+
             // Step buttons (+ och -)
             $('.btn-minus').click(function(e) {
                 e.stopPropagation();
@@ -180,6 +245,8 @@
                 if (current > 0) {
                     input.val(current - 1);
                     markDirty(itemId);
+                    cancelAutoSave(itemId);
+                    saveItem(itemId);
                 }
             });
 
@@ -191,12 +258,25 @@
                 if (isNaN(current)) current = 0;
                 input.val(current + 1);
                 markDirty(itemId);
+                cancelAutoSave(itemId);
+                saveItem(itemId);
             });
 
-            // Highlight dirty state on manual edit
-            $('.input-qty').on('input change', function() {
+            // Auto-save on manual edit (change triggers immediately, input debounces)
+            $('.input-qty').on('change', function() {
                 const itemId = $(this).data('item-id');
                 markDirty(itemId);
+                cancelAutoSave(itemId);
+                const val = $(this).val();
+                if (isValidNonNegativeInt(val)) {
+                    saveItem(itemId);
+                }
+            });
+
+            $('.input-qty').on('input', function() {
+                const itemId = $(this).data('item-id');
+                markDirty(itemId);
+                scheduleAutoSave(itemId, 400);
             });
 
             function markDirty(itemId) {
@@ -204,24 +284,43 @@
                 saveBtn.addClass('is-dirty');
             }
 
-            // Save click handler
+            // Save click handler (confirm unchanged count or retry after error)
             $('.btn-save').click(function(e) {
                 e.preventDefault();
                 const itemId = $(this).data('item-id');
+                cancelAutoSave(itemId);
                 saveItem(itemId);
             });
 
-            const saveSeq = {};
-            const inFlightSave = {};
-            const pendingSave = {};
+            $('.btn-row-undo').click(function(e) {
+                e.preventDefault();
+                const itemId = $(this).data('item-id');
+                const stack = itemUndoHistory[itemId];
+                if (!stack || stack.length === 0) {
+                    return;
+                }
+                const prevQty = stack.pop();
+                cancelAutoSave(itemId);
+                $('#qty-input-' + itemId).val(prevQty);
+                markDirty(itemId);
+                saveItem(itemId, { isUndo: true });
+                if (stack.length === 0) {
+                    $('#btn-undo-' + itemId).attr('hidden', 'hidden');
+                }
+            });
 
-            function saveItem(itemId) {
+            function saveItem(itemId, options) {
+                const isUndo = Boolean(options && options.isUndo);
                 if (inFlightSave[itemId]) {
                     pendingSave[itemId] = true;
+                    pendingSaveIsUndo[itemId] = isUndo;
                     return;
                 }
 
                 const input = $('#qty-input-' + itemId);
+                if (lastSavedQty[itemId] === undefined) {
+                    lastSavedQty[itemId] = input.attr('data-original');
+                }
                 const newQuantity = input.val();
                 const saveBtn = $('#btn-save-' + itemId);
                 const row = $('#item-row-' + itemId);
@@ -251,9 +350,27 @@
                             if (response.version !== undefined) {
                                 row.attr('data-version', response.version);
                             }
+                            const prevQty = lastSavedQty[itemId];
+                            const savedQty = String(response.new_quantity);
+                            lastSavedQty[itemId] = savedQty;
+                            input.attr('data-original', savedQty);
+
+                            if (!isUndo && prevQty !== undefined && String(prevQty) !== savedQty) {
+                                if (!itemUndoHistory[itemId]) {
+                                    itemUndoHistory[itemId] = [];
+                                }
+                                itemUndoHistory[itemId].push(String(prevQty));
+                                if (itemUndoHistory[itemId].length > 20) {
+                                    itemUndoHistory[itemId].shift();
+                                }
+                                $('#btn-undo-' + itemId).removeAttr('hidden');
+                            }
+
                             if (pendingSave[itemId]) {
+                                const nextIsUndo = Boolean(pendingSaveIsUndo[itemId]);
                                 pendingSave[itemId] = false;
-                                saveItem(itemId);
+                                pendingSaveIsUndo[itemId] = false;
+                                saveItem(itemId, { isUndo: nextIsUndo });
                                 return;
                             }
                             saveBtn.css('opacity', '1');
@@ -273,6 +390,7 @@
                             }, 800);
                         } else {
                             pendingSave[itemId] = false;
+                            pendingSaveIsUndo[itemId] = false;
                             saveBtn.css('opacity', '1');
                             alert(response.message || T.index.update_error);
                         }
@@ -280,6 +398,7 @@
                     error: function(err) {
                         inFlightSave[itemId] = false;
                         pendingSave[itemId] = false;
+                        pendingSaveIsUndo[itemId] = false;
                         if (reqSeq !== saveSeq[itemId]) {
                             return;
                         }
